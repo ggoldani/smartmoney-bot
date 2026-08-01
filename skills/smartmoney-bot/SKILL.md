@@ -13,9 +13,9 @@ Roteamento determinístico de tarefas no repo SmartMoney Bot. Carrega apenas o w
 - **Repo:** `/home/goldani/smartmoney-bot`
 - **Stack:** Python 3.13+ async, Binance WS multi-symbol, SQLite+SQLAlchemy, APScheduler, loguru, python-telegram-bot 21.x
 - **Entry point:** `src/main.py` → startup → backfill → WS → alert engine (5s loop) → Telegram
-- **Config:** `configs/free.yaml` | **Env:** `.env` | **Tests:** pytest (334 tests, 95%+ coverage)
+- **Config:** `configs/free.yaml` | **Env:** `.env` | **Tests:** pytest (349 tests, 95%+ coverage)
 - **Data Flow:** WS multi-symbol → Candles (SQLite) → Indicators (5s) → Rules → Throttle → Telegram
-- **Symbols:** 26 symbols (2 full: BTCUSDT, PAXGUSDT — all alerts; 24 BB-only: ETH/SOL/BNB/XRP/DOGE/AVAX/LINK/LTC/SUI/AAVE/ONDO/ZEC/XLM/AERO/TRX/ADA/BCH/GRAM/HBAR/SHIB/UNI/NEAR/LDO — alerts: ["bb"] only, timeframes ["12h","1M"])
+- **Symbols:** 25 symbols (2 full: BTCUSDT, PAXGUSDT — all alerts; 23 BB-only: ETH/SOL/BNB/XRP/DOGE/AVAX/LINK/LTC/SUI/AAVE/ONDO/ZEC/XLM/AERO/TRX/ADA/BCH/GRAM/HBAR/SHIB/UNI/NEAR/LDO — alerts: ["bb"] only, timeframes ["12h","1M"])
 
 ## Módulos do repo
 | Módulo | Path | LOC | Responsabilidade |
@@ -23,9 +23,9 @@ Roteamento determinístico de tarefas no repo SmartMoney Bot. Carrega apenas o w
 | indicators | `src/indicators/` | 751 | RSI (Wilder's p14), Breakouts (±0.15%), Divergence (3-pivot), BB Trend (14/2σ trend-follow, 12h TF) |
 | rules | `src/rules/` | 1.470 | Alert engine (5s loop), rule_defs, daily_summary, divergence_processor, BB trend-follow integration (14/2σ @ 12h), symbol routing (`get_symbol_alerts`) |
 | datafeeds | `src/datafeeds/` | 595 | Binance WS/REST, Fear & Greed, Market Caps |
-| notif | `src/notif/` | 855 | Templates PT-BR, formatter, throttle (20/hr, 5/min) |
+| notif | `src/notif/` | 951 | Templates PT-BR, formatter (adaptive decimals), throttle (20/hr, 5/min, per-condition cooldown 120min) |
 | storage | `src/storage/` | 290 | SQLAlchemy ORM, models, repo, cleanup, init_db |
-| utils | `src/utils/` | 240 | Logging, healthcheck, timeframes |
+| utils | `src/utils/` | 242 | Logging, healthcheck, timeframes |
 | root | `src/*.py` | ~700 | main.py, config.py, telegram_bot.py |
 
 ## Decisão de routing (determinística)
