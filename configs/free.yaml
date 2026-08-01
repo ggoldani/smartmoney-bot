@@ -182,7 +182,7 @@ alerts:
     max_alerts_per_hour: 20
     # Per-condition cooldown (minutes). Blocks same condition_key (e.g., BB_SHORT_ADAUSDT_12h)
     # from firing again within this window. 0 = disabled.
-    condition_cooldown_minutes: 45
+    condition_cooldown_minutes: 120
 
   # Daily summary: Fear & Greed Index + RSI 1D/1W/1M
   daily_summary:
