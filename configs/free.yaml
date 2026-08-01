@@ -12,56 +12,83 @@ telegram:
   # Send shutdown message when maintenance begins
   shutdown_message: true
 
-# Symbols to monitor (free tier: 2 full + 14 BB-only)
+# Symbols to monitor (free tier: 2 full + BB-only)
 symbols:
   - name: "BTCUSDT"
-    timeframes: ["4h", "1d", "1w", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["rsi", "breakout", "divergence", "bb"]
   - name: "PAXGUSDT"
-    timeframes: ["4h", "1d", "1w", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["rsi", "breakout", "divergence", "bb"]
   - name: "ETHUSDT"
-    # 1d = BB calculation; 1M = trend filter (RSI monthly). BB-only, no RSI/breakout/divergence alerts.
-    timeframes: ["1d", "1M"]
+    # 12h = BB calculation; 1M = trend filter (RSI monthly). BB-only.
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "SOLUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "BNBUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "XRPUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "DOGEUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "AVAXUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "LINKUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "LTCUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "SUIUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "AAVEUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "ONDOUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "ZECUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "XLMUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
   - name: "AEROUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["12h", "1M"]
+    alerts: ["bb"]
+  - name: "TRXUSDT"
+    timeframes: ["12h", "1M"]
+    alerts: ["bb"]
+  - name: "ADAUSDT"
+    timeframes: ["12h", "1M"]
+    alerts: ["bb"]
+  - name: "BCHUSDT"
+    timeframes: ["12h", "1M"]
+    alerts: ["bb"]
+  - name: "GRAMUSDT"
+    timeframes: ["12h", "1M"]
+    alerts: ["bb"]
+  - name: "HBARUSDT"
+    timeframes: ["12h", "1M"]
+    alerts: ["bb"]
+  - name: "SHIBUSDT"
+    timeframes: ["12h", "1M"]
+    alerts: ["bb"]
+  - name: "UNIUSDT"
+    timeframes: ["12h", "1M"]
+    alerts: ["bb"]
+  - name: "NEARUSDT"
+    timeframes: ["12h", "1M"]
+    alerts: ["bb"]
+  - name: "LDOUSDT"
+    timeframes: ["12h", "1M"]
     alerts: ["bb"]
 
 
@@ -104,8 +131,8 @@ indicators:
 
   bollinger:
     enabled: true
-    timeframe: "1d"
-    period: 21
+    timeframe: "12h"
+    period: 14
     std_mult: 2.0
     # Buffer applied to bands to filter marginal breaches (0.5% = price must exceed band by 0.5%)
     buffer_pct: 0.5
@@ -153,6 +180,9 @@ alerts:
   throttling:
     enabled: true
     max_alerts_per_hour: 20
+    # Per-condition cooldown (minutes). Blocks same condition_key (e.g., BB_SHORT_ADAUSDT_12h)
+    # from firing again within this window. 0 = disabled.
+    condition_cooldown_minutes: 45
 
   # Daily summary: Fear & Greed Index + RSI 1D/1W/1M
   daily_summary:

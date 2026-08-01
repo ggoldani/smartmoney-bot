@@ -35,7 +35,7 @@ class TestPriceFormatting:
     def test_format_price_zero(self):
         """Format zero price."""
         result = format_price_br(0.0)
-        assert result == "$0,00"
+        assert result == "$0,000000"
 
     def test_format_price_fractional(self):
         """Format price with small fractional part."""
@@ -43,7 +43,7 @@ class TestPriceFormatting:
         assert result == "$45.000,99"
 
     def test_format_price_high_precision(self):
-        """Format price with high precision (truncated to 2 decimals)."""
+        """Format price with high precision (truncated to 2 decimals for >=$1)."""
         result = format_price_br(45000.12345)
         assert result == "$45.000,12"
 
@@ -56,6 +56,45 @@ class TestPriceFormatting:
         """Price should have dollar sign prefix."""
         result = format_price_br(100.0)
         assert result.startswith("$")
+
+
+class TestPriceSubDollarFormatting:
+    """Tests for sub-$1 adaptive decimal precision."""
+
+    def test_format_price_sub_dollar_4dp(self):
+        """Sub-$1 prices should use 4 decimal places."""
+        result = format_price_br(0.6234)
+        assert result == "$0,6234"
+
+    def test_format_price_ada_like(self):
+        """ADA-style price (~0.17) should show 4 decimals."""
+        result = format_price_br(0.1762)
+        assert result == "$0,1762"
+
+    def test_format_price_just_above_one_cent(self):
+        """Price at 0.01 boundary uses 4 decimals."""
+        result = format_price_br(0.0123)
+        assert result == "$0,0123"
+
+    def test_format_price_sub_cent_6dp(self):
+        """Prices below $0.01 should use 6 decimal places."""
+        result = format_price_br(0.0000234)
+        assert result == "$0,000023"
+
+    def test_format_price_shib_like(self):
+        """SHIB-style price should show 6 decimals."""
+        result = format_price_br(0.00001789)
+        assert result == "$0,000018"
+
+    def test_format_price_trx_like(self):
+        """TRX-style price (~0.05) should show 4 decimals."""
+        result = format_price_br(0.0523)
+        assert result == "$0,0523"
+
+    def test_format_price_sub_cent_boundary(self):
+        """Price just below 0.01 uses 6 decimals."""
+        result = format_price_br(0.009999)
+        assert result == "$0,009999"
 
 
 class TestPercentageFormatting:

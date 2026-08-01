@@ -50,16 +50,18 @@ class AlertThrottler:
         self,
         max_alerts_per_hour: int = 20,
         max_alerts_per_minute: int = 5,
-        circuit_breaker_enabled: bool = True
+        circuit_breaker_enabled: bool = True,
+        condition_cooldown_minutes: int = 0
     ):
         self.max_alerts_per_hour = max_alerts_per_hour
         self.max_alerts_per_minute = max_alerts_per_minute
         self.circuit_breaker_enabled = circuit_breaker_enabled
+        self.condition_cooldown_minutes = condition_cooldown_minutes
 
         # Global alert history
         self.global_history = AlertHistory()
 
-        # Per-condition history (e.g., "RSI_OVERBOUGHT_4h")
+        # Per-condition history (e.g., "BB_SHORT_ADAUSDT_12h")
         self.condition_history: Dict[str, AlertHistory] = {}
 
     def can_send_alert(self, condition_key: str) -> tuple[bool, Optional[str]]:
@@ -87,6 +89,16 @@ class AlertThrottler:
             if minute_count >= self.max_alerts_per_minute:
                 logger.warning(f"Circuit breaker: {minute_count} alerts in last minute")
                 return False, f"Circuit breaker ativado ({minute_count}/{self.max_alerts_per_minute})"
+
+        # Check per-condition cooldown
+        if self.condition_cooldown_minutes > 0 and condition_key in self.condition_history:
+            last_alert = self.condition_history[condition_key].timestamps[-1] if self.condition_history[condition_key].timestamps else None
+            if last_alert is not None:
+                elapsed = datetime.now(timezone.utc) - last_alert
+                if elapsed < timedelta(minutes=self.condition_cooldown_minutes):
+                    remaining = timedelta(minutes=self.condition_cooldown_minutes) - elapsed
+                    logger.info(f"Cooldown ativo: {condition_key} ({remaining.seconds // 60}min restantes)")
+                    return False, f"Cooldown ativo ({condition_key})"
 
         # All checks passed
         return True, None
@@ -131,6 +143,7 @@ class AlertThrottler:
             "alerts_last_hour": self.global_history.count_in_last_hour(),
             "max_per_hour": self.max_alerts_per_hour,
             "max_per_minute": self.max_alerts_per_minute,
+            "condition_cooldown_minutes": self.condition_cooldown_minutes,
             "circuit_breaker_active": self.should_consolidate_alerts()
         }
 
@@ -158,7 +171,8 @@ def get_throttler() -> AlertThrottler:
         _throttler_instance = AlertThrottler(
             max_alerts_per_hour=throttle_config.get('max_alerts_per_hour', 20),
             max_alerts_per_minute=circuit_config.get('max_alerts_per_minute', 5),
-            circuit_breaker_enabled=circuit_config.get('enabled', True)
+            circuit_breaker_enabled=circuit_config.get('enabled', True),
+            condition_cooldown_minutes=throttle_config.get('condition_cooldown_minutes', 0)
         )
 
     return _throttler_instance

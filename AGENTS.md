@@ -3,7 +3,7 @@
 Bot Telegram de alertas crypto (multi-symbol: BTCUSDT, PAXGUSDT, etc).
 Alertas: RSI | Breakouts | Divergência RSI | Resumo Diário (Fear & Greed) | BB Trend.
 
-**Stack:** Python 3.13+ (async) | SQLite + SQLAlchemy | Binance WS | python-telegram-bot 21.x | APScheduler | loguru | pytest (268 tests, 95%+ coverage)
+**Stack:** Python 3.13+ (async) | SQLite + SQLAlchemy | Binance WS | python-telegram-bot 21.x | APScheduler | loguru | pytest (335 tests, 95%+ coverage)
 
 ---
 
@@ -80,14 +80,14 @@ src/
 ├── config.py            # YAML loader + validation + get_*_config() helpers
 ├── telegram_bot.py      # Telegram API wrapper
 ├── datafeeds/           # Binance WS/REST, Fear & Greed, Market Caps
-├── indicators/          # RSI, Breakouts, Divergence
+├── indicators/          # RSI, Breakouts, Divergence, Bollinger (BB Trend)
 ├── rules/               # Alert engine (5s loop) + daily summary + divergence processor
 ├── notif/               # Templates PT-BR, throttling, formatting
 ├── storage/             # SQLAlchemy models, indexed queries, cleanup
 └── utils/               # Logging, healthcheck, timeframes
 
 configs/free.yaml        # Config principal
-tests/                   # pytest (268 tests)
+tests/                   # pytest (335 tests)
 docker/                  # Dockerfile
 scripts/                 # deploy.sh, bootstrap.sh, benchmark_io.py
 ```

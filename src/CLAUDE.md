@@ -8,9 +8,9 @@ See `/smartmoney-bot/CLAUDE.md` for setup/deployment.
 
 **datafeeds/:** `binance_ws.py` (multi-symbol streams, auto-reconnect) | `binance_rest.py` (200 candles/TF backfill) | `fear_greed.py` (CoinMarketCap API v3)
 
-**indicators/:** `rsi.py` (Wilder's p14) | `breakouts.py` (±0.15%) | `divergence.py` (3-pivot, RSI thresholds 40/60) | `bollinger.py` (BB 21/2σ trend-follow)
+**indicators/:** `rsi.py` (Wilder's p14) | `breakouts.py` (±0.15%) | `divergence.py` (3-pivot, RSI thresholds 40/60) | `bollinger.py` (BB 14/2σ trend-follow, 12h timeframe)
 
-**rules/:** `engine.py` (5s loop, init/process divergence, daily summary task) | `rule_defs.py` (recovery zones 40-60)
+**rules/:** `engine.py` (5s loop, init/process divergence, daily summary task, BB trend-follow, symbol routing) | `rule_defs.py` (recovery zones 40-60) | `daily_summary.py` (Fear&Greed + RSI multi-symbol) | `divergence_processor.py` (3-pivot divergence)
 
 **notif/:** `formatter.py` (BRT, PT-BR) | `templates.py` (PT-BR) | `throttle.py` (20/hr, 5/min)
 
@@ -22,11 +22,13 @@ See `/smartmoney-bot/CLAUDE.md` for setup/deployment.
 
 **Startup:** YAML → DB init → backfill (200/TF × N symbols) → startup msg → divergence init (scan 40 candles) → tasks (WS, alerts, daily-summary, cleanup, health)
 
-**Real-time:** WS multi-symbol → candle → DB → 5s loop: RSI/breakout/divergence → rules → throttle → Telegram (5 retries)
+**Real-time:** WS multi-symbol → candle → DB → 5s loop: RSI/breakout/divergence/BB trend-follow → rules → throttle → Telegram (5 retries)
 
 **Divergence:** 3-pivot detect → compare prior → RSI confirm (bullish <40, bearish >60) → 2-pivot alert → state persists
 
-**Daily Summary:** 21:05 BRT ±1min → Fear & Greed API v3 (exp backoff 2-4-8s) → RSI 1D/1W/1M (ALTA/BAIXA ≥50/<50) → multi-symbol consolidado → Telegram
+**Daily Summary:** 21:05 BRT ±1min → Fear & Greed API v3 (exp backoff 2-4-8s) → RSI 1D/1W/1M (ALTA/BAIXA ≥50/<50) → multi-symbol consolidado (full-alert symbols only) → Telegram
+
+**BB Trend-Follow:** RSI(1M) determines trend (BULL/BEAR) → price breaches BB upper (BEAR→SHORT) or lower (BULL→LONG) → alert. Anti-spam: state resets when price returns inside raw bands.
 
 **Cleanup:** Daily 3AM UTC, >90d candles deleted (min 200/TF)
 
@@ -34,7 +36,7 @@ See `/smartmoney-bot/CLAUDE.md` for setup/deployment.
 
 ## Key Components (Compact)
 
-`main.py` startup/shutdown | `config.py` (YAML, `get_symbols/rsi/daily_summary/divergence_config()`) | `binance_ws.py` multi-symbol auto-reconnect | `binance_rest.py` 200/TF | `fear_greed.py` CoinMarketCap API v3, exp backoff 2-4-8s | `rsi.py` Wilder's | `breakouts.py` ±0.15% | `divergence.py` 3-pivot + RSI thresholds 40/60 | `engine.py` 5s loop, divergence init/process, daily-summary multi-symbol | `rule_defs.py` recovery zones 40-60 | `throttle.py` 20/hr, 5/min | `formatter.py` BRT, PT-BR | `templates.py` PT-BR multi-symbol | `repo.py` indexed ORM | `cleanup.py` 90d retention | `logging.py` loguru async | `healthcheck.py` HTTP
+`main.py` startup/shutdown | `config.py` (YAML, `get_symbols/rsi/daily_summary/divergence/bollinger_config/symbol_alerts()`) | `binance_ws.py` multi-symbol auto-reconnect | `binance_rest.py` 200/TF | `fear_greed.py` CoinMarketCap API v3, exp backoff 2-4-8s | `rsi.py` Wilder's | `breakouts.py` ±0.15% | `divergence.py` 3-pivot + RSI thresholds 40/60 | `bollinger.py` BB 14/2σ trend-follow breach | `engine.py` 5s loop, divergence init/process, daily-summary multi-symbol, BB trend-follow, symbol routing | `divergence_processor.py` 3-pivot divergence processor | `daily_summary.py` Fear&Greed + RSI | `rule_defs.py` recovery zones 40-60 | `throttle.py` 20/hr, 5/min | `formatter.py` BRT, PT-BR | `templates.py` PT-BR multi-symbol | `repo.py` indexed ORM | `cleanup.py` 90d retention | `logging.py` loguru async | `healthcheck.py` HTTP | `timeframes.py` TF display+interval ms
 
 **Alert Key:** `"{symbol}_{interval}_{open_time}_{condition}"` (breakout: "BULL"/"BEAR", not "BREAKOUT_*")
 
@@ -62,7 +64,7 @@ See `/smartmoney-bot/CLAUDE.md` for setup/deployment.
 
 ## Pre-Commit
 
-`PYTHONPATH=. python src/main.py --dry-run` (no errors, WS multi-symbol connected, divergence_state init) | `PYTHONPATH=. pytest tests/ -v` (268 tests) | `docker stats <200MB` | `PRAGMA integrity_check` OK | No `eval/exec` | No raw SQL
+`PYTHONPATH=. python src/main.py --dry-run` (no errors, WS multi-symbol connected, divergence_state init) | `PYTHONPATH=. pytest tests/ -v` (335 tests) | `docker stats <200MB` | `PRAGMA integrity_check` OK | No `eval/exec` | No raw SQL
 
 ## Performance & Code Style
 

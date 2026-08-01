@@ -151,9 +151,9 @@ class AlertEngine:
 
         # Initialize Bollinger trend-follow condition (prevents retroactive alerts on restart)
         if is_indicator_enabled('bollinger'):
-            bb_tf = self.bb_config.get('timeframe', '1d')
+            bb_tf = self.bb_config.get('timeframe', '12h')
             if interval == bb_tf:
-                period = self.bb_config.get('period', 21)
+                period = self.bb_config.get('period', 14)
                 std_mult = self.bb_config.get('std_mult', 2.0)
                 buffer_pct = self.bb_config.get('buffer_pct', 0.5)
                 result = check_bb_breach(symbol, interval, current_price, period, std_mult, buffer_pct)
@@ -504,7 +504,7 @@ class AlertEngine:
             return
 
         # Check throttle (and mark as alerted if throttled)
-        condition_key = f"RSI_{current_condition}_{interval}"
+        condition_key = f"RSI_{current_condition}_{symbol}_{interval}"
         if not self._check_throttle_and_mark(condition_key, alert_key, condition_tracker_key, current_condition):
             return
 
@@ -576,7 +576,7 @@ class AlertEngine:
             return
 
         # Check throttle (and mark as alerted if throttled)
-        condition_key = f"BREAKOUT_{current_breakout_type}_{interval}"
+        condition_key = f"BREAKOUT_{current_breakout_type}_{symbol}_{interval}"
         if not self._check_throttle_and_mark(condition_key, alert_key, condition_tracker_key, current_breakout_type):
             return
 
@@ -604,7 +604,7 @@ class AlertEngine:
         if 'bb' not in get_symbol_alerts(symbol):
             return
 
-        bb_tf = self.bb_config.get('timeframe', '1d')
+        bb_tf = self.bb_config.get('timeframe', '12h')
         if interval != bb_tf:
             return
 
@@ -647,7 +647,7 @@ class AlertEngine:
             return
 
         # Throttle
-        condition_key = f"BB_{condition}_{interval}"
+        condition_key = f"BB_{condition}_{symbol}_{interval}"
         if not self._check_throttle_and_mark(condition_key, alert_key, tracker_key, condition):
             return
 
