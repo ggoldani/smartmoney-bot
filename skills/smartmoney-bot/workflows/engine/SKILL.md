@@ -79,7 +79,7 @@ Modificar o alert engine principal, regras de alerta, daily summary ou divergenc
 - Engine modificado
 - Testes passando
 - Config atualizada se necessário
-- `src/CLAUDE.md` atualizado se arquitetura mudou
+- `AGENTS.md` atualizado se arquitetura mudou
 
 ## Review gate
 - [ ] `PYTHONPATH=. python src/main.py --dry-run` — sem erros, divergence init OK

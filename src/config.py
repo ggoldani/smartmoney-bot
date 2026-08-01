@@ -249,8 +249,8 @@ def get_bollinger_config() -> Dict[str, Any]:
         bb_config = {}
 
     bb_config.setdefault("enabled", False)
-    bb_config.setdefault("timeframe", "1d")
-    bb_config.setdefault("period", 21)
+    bb_config.setdefault("timeframe", "12h")
+    bb_config.setdefault("period", 14)
     bb_config.setdefault("std_mult", 2.0)
     bb_config.setdefault("buffer_pct", 0.5)
 

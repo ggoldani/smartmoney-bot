@@ -49,7 +49,7 @@ Implementar ou modificar indicadores técnicos no módulo `src/indicators/`.
 5. Adicionar config em `configs/free.yaml` sob `indicators.<nome>`
 6. Adicionar helper `get_<nome>_config()` em `src/config.py`
 7. Escrever testes em `tests/test_indicators.py`
-8. Atualizar `src/CLAUDE.md` se arquitetura mudou
+8. Atualizar `AGENTS.md` se arquitetura mudou
 
 ### Modificar indicador existente
 1. Ler o indicador alvo em `src/indicators/`
@@ -62,7 +62,7 @@ Implementar ou modificar indicadores técnicos no módulo `src/indicators/`.
 - Testes passando
 - Templates PT-BR criados (se novo)
 - Config YAML atualizada (se novos thresholds)
-- `src/CLAUDE.md` atualizado (se arquitetura mudou)
+- `AGENTS.md` atualizado (se arquitetura mudou)
 
 ## Review gate
 - [ ] `PYTHONPATH=. python src/main.py --dry-run` — sem erros

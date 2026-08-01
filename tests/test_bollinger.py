@@ -14,8 +14,8 @@ class TestBollingerConfig:
         reload_config()
         config = get_bollinger_config()
         assert config["enabled"] is True
-        assert config["timeframe"] == "1d"
-        assert config["period"] == 21
+        assert config["timeframe"] == "12h"
+        assert config["period"] == 14
         assert config["std_mult"] == 2.0
         assert config["buffer_pct"] == 0.5
         assert config["trend"]["rsi_period"] == 14
@@ -41,7 +41,7 @@ class TestBollingerConfig:
         from src.config import reload_config, get_bollinger_config
         reload_config()
         cfg = get_bollinger_config()
-        assert cfg["period"] == 21  # fallback default
+        assert cfg["period"] == 14  # fallback default
 
 
 class TestCalculateBB:

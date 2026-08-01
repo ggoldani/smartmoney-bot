@@ -89,7 +89,7 @@ Todo workflow deve provar o resultado:
 - Não carregar documentação de outras camadas sem necessidade
 - Se cross-cutting: fazer review final unificado
 - **Gate mínimo:** sempre provar resultado com build/test/log/diff
-- **Source of truth:** `README.md`, `src/CLAUDE.md`, `configs/free.yaml`
+- **Source of truth:** `README.md`, `AGENTS.md`, `configs/free.yaml`
 
 ## Referências internas
 - `reference/routing-matrix.md` — matriz detalhada de task type → workflow
@@ -97,6 +97,6 @@ Todo workflow deve provar o resultado:
 
 ## Source files do repo
 - **`README.md`** — setup completo, troubleshooting, deploy, regras de negócio
-- **`src/CLAUDE.md`** — arquitetura detalhada e padrões de código
+- **`AGENTS.md`** — arquitetura detalhada, data flow, padrões de código (root instruction file)
 - **`configs/free.yaml`** — todas configurações (RSI, breakouts, divergence, bollinger, alerts, symbol routing (alerts field), DB, logging)
 - **`agents/code-reviewer.md`** — agent de code review pré-existente
