@@ -21,74 +21,74 @@ symbols:
     timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["rsi", "breakout", "divergence", "bb"]
   - name: "ETHUSDT"
-    # 12h = BB calculation; 1M = trend filter (RSI monthly). BB-only.
-    timeframes: ["12h", "1M"]
+    # 12h = BB calc; 1d = structural trail; 1M = trend filter (RSI monthly).
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "SOLUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "BNBUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "XRPUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "DOGEUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "AVAXUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "LINKUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "LTCUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "SUIUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "AAVEUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "ONDOUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "ZECUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "XLMUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "AEROUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "TRXUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "ADAUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "BCHUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "GRAMUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "HBARUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "SHIBUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "UNIUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "NEARUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "LDOUSDT"
-    timeframes: ["12h", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
 
 
@@ -134,8 +134,9 @@ indicators:
     timeframe: "12h"
     period: 14
     std_mult: 2.0
-    # Buffer applied to bands to filter marginal breaches (0.5% = price must exceed band by 0.5%)
-    buffer_pct: 0.5
+    # BB series includes the LIVE price as last point (self-inflation filter).
+    # buffer_pct kept at 0 — self-inflation already filters marginal breaches.
+    buffer_pct: 0.0
     # Trend filter: RSI on weekly + monthly determines direction
     trend:
       rsi_period: 14
@@ -182,7 +183,7 @@ alerts:
     max_alerts_per_hour: 20
     # Per-condition cooldown (minutes). Blocks same condition_key (e.g., BB_SHORT_ADAUSDT_12h)
     # from firing again within this window. 0 = disabled.
-    condition_cooldown_minutes: 120
+    condition_cooldown_minutes: 720
 
   # Daily summary: Fear & Greed Index + RSI 1D/1W/1M
   daily_summary:

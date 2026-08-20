@@ -55,7 +55,7 @@ Este repo usa um sistema de **skills/workflows** para carregar apenas o contexto
 
 **datafeeds/:** `binance_ws.py` (multi-symbol streams, auto-reconnect) | `binance_rest.py` (200 candles/TF backfill) | `fear_greed.py` (CoinMarketCap API v3)
 
-**indicators/:** `rsi.py` (Wilder's p14) | `breakouts.py` (±0.15%) | `divergence.py` (3-pivot, RSI thresholds 40/60) | `bollinger.py` (BB 14/2σ trend-follow, 12h timeframe)
+**indicators/:** `rsi.py` (Wilder's p14) | `breakouts.py` (±0.15%) | `divergence.py` (3-pivot, RSI thresholds 40/60) | `bollinger.py` (BB 14/2σ trend-follow 12h; série: fechados + preço ATUAL como último ponto; buffer 0 — self-inflation)
 
 **rules/:** `engine.py` (5s loop, init/process divergence, daily summary task, BB trend-follow, symbol routing) | `rule_defs.py` (recovery zones 40-60) | `daily_summary.py` (Fear&Greed + RSI multi-symbol) | `divergence_processor.py` (3-pivot divergence)
 
@@ -84,7 +84,7 @@ Este repo usa um sistema de **skills/workflows** para carregar apenas o contexto
 
 **Daily Summary:** 21:05 BRT ±1min → Fear & Greed API v3 (exp backoff 2-4-8s) → RSI 1D/1W/1M (ALTA/BAIXA ≥50/<50) → multi-symbol consolidado (full-alert symbols only) → Telegram
 
-**BB Trend-Follow:** RSI(1M) determines trend (BULL/BEAR) → price breaches BB upper (BEAR→SHORT) or lower (BULL→LONG) → alert. Anti-spam: state resets when price returns inside raw bands + per-condition cooldown (45min).
+**BB Trend-Follow:** RSI(1M) determines trend (BULL/BEAR) → price breaches BB upper (BEAR→SHORT) or lower (BULL→LONG) → alert. Anti-spam: state resets when price returns inside raw bands + per-condition cooldown (720min).
 
 **Cleanup:** Daily 3AM UTC, >90d candles deleted (min 200/TF)
 

@@ -33,7 +33,7 @@ Implementar ou modificar indicadores técnicos no módulo `src/indicators/`.
 - **Sem hardcode** — thresholds via `get_*_config()`
 - **Período RSI** sempre do config (`indicators.rsi.period`)
 - **Pivot window** (`pivot_left`, `pivot_right`) sempre do config
-- **BB period/std/buffer** sempre do config (`indicators.bollinger.*`)
+- **BB period/std/buffer** sempre do config (`indicators.bollinger.*`); buffer_pct mantém 0.0 (live-price series substitui buffer)
 - **loguru** para logging (nunca `print`)
 - **Sem `eval`/`exec`**
 - **Sem raw SQL** — usar SQLAlchemy ORM via `src/storage/repo.py`
@@ -77,6 +77,6 @@ Implementar ou modificar indicadores técnicos no módulo `src/indicators/`.
 ## References
 - `src/indicators/rsi.py` — padrão de implementação (Wilder's smoothing)
 - `src/indicators/divergence.py` — padrão 3-pivot com RSI confirmation
-- `src/indicators/bollinger.py` — BB calculation (pandas rolling, ddof=0) + breach with buffer + trend-follow (14/2σ @ 12h, strategy v3)
+- `src/indicators/bollinger.py` — BB (14/2σ @ 12h): série = (period−1) candles FECHADOS + PREÇO ATUAL (live price) como último ponto; SMA ±2σ·pstdev(ddof=0); buffer_pct: 0.0 (self-inflation da banda com preço vivo substitui o buffer — validado A/B: WR 48%→58%); `is_price_inside_bands` usa a MESMA série (reset anti-spam coerente); trend-follow via RSI(1M)
 - `configs/free.yaml` — estrutura de config de indicadores
 - `src/rules/engine.py` — padrão de integração (chamadas no loop 5s)

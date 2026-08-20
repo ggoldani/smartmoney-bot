@@ -41,6 +41,7 @@ from src.notif.templates import (
     template_mega_alert
 )
 from src.notif.throttle import get_throttler
+from src.notif.signal_exporter import export_signal
 from src.telegram_bot import send_message_async
 from src.storage.db import SessionLocal
 from src.storage.models import Candle
@@ -155,7 +156,7 @@ class AlertEngine:
             if interval == bb_tf:
                 period = self.bb_config.get('period', 14)
                 std_mult = self.bb_config.get('std_mult', 2.0)
-                buffer_pct = self.bb_config.get('buffer_pct', 0.5)
+                buffer_pct = self.bb_config.get('buffer_pct', 0.0)
                 result = check_bb_breach(symbol, interval, current_price, period, std_mult, buffer_pct)
                 if result:
                     # Determine trend to know which breach direction is "active"
@@ -610,7 +611,7 @@ class AlertEngine:
 
         period = self.bb_config.get('period', 21)
         std_mult = self.bb_config.get('std_mult', 2.0)
-        buffer_pct = self.bb_config.get('buffer_pct', 0.5)
+        buffer_pct = self.bb_config.get('buffer_pct', 0.0)
 
         tracker_key = (symbol, interval, "BB")
         last_bb = self.last_condition.get(tracker_key)
@@ -841,6 +842,23 @@ class AlertEngine:
             self.throttler.record_alert(alert['condition_key'])
             # last_condition already marked during collection
             logger.info(f"Alert sent: {alert['type']} {alert['condition']}")
+
+            # Export structured JSON signal for Hermes
+            export_signal(
+                alert_type=alert['type'],
+                condition=alert['condition'],
+                symbol=alert['symbol'],
+                interval=alert['interval'],
+                price=alert.get('price'),
+                bb_upper=alert.get('bb_upper'),
+                bb_lower=alert.get('bb_lower'),
+                bb_middle=alert.get('bb_middle'),
+                effective_band=alert.get('effective_band'),
+                rsi_1M=alert.get('rsi_1M'),
+                rsi=alert.get('rsi'),
+                prev_high=alert.get('prev_high'),
+                prev_low=alert.get('prev_low'),
+            )
         else:
             # Send failed: last_condition already marked during collection, activating anti-spam
             # Alert is lost (no automatic retry) - admin should check logs and fix network/Telegram issue
@@ -858,6 +876,22 @@ class AlertEngine:
             for alert in alerts:
                 self.throttler.record_alert(alert['condition_key'])
                 # last_condition already marked during collection
+                # Export structured JSON signal for Hermes
+                export_signal(
+                    alert_type=alert['type'],
+                    condition=alert['condition'],
+                    symbol=alert['symbol'],
+                    interval=alert['interval'],
+                    price=alert.get('price'),
+                    bb_upper=alert.get('bb_upper'),
+                    bb_lower=alert.get('bb_lower'),
+                    bb_middle=alert.get('bb_middle'),
+                    effective_band=alert.get('effective_band'),
+                    rsi_1M=alert.get('rsi_1M'),
+                    rsi=alert.get('rsi'),
+                    prev_high=alert.get('prev_high'),
+                    prev_low=alert.get('prev_low'),
+                )
             logger.info(f"Mega-alert sent: {len(alerts)} alerts consolidated")
         else:
             # Send failed: last_condition already marked during collection, activating anti-spam

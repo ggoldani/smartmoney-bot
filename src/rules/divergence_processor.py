@@ -18,6 +18,7 @@ from src.indicators.divergence import (
     detect_divergence,
 )
 from src.notif.templates import template_divergence
+from src.notif.signal_exporter import export_signal
 from src.telegram_bot import send_message_async
 from src.utils.timeframes import interval_to_ms
 
@@ -361,3 +362,13 @@ class DivergenceProcessor:
         message = template_divergence(data)
         await send_message_async(message)
         logger.info(f"Divergence alert sent: {div_type} {interval}")
+
+        # Export structured JSON signal for Hermes
+        export_signal(
+            alert_type="DIVERGENCE",
+            condition=div_type,
+            symbol=symbol,
+            interval=interval,
+            price=price,
+            rsi=rsi,
+        )

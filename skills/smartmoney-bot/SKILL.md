@@ -23,7 +23,7 @@ Roteamento determinístico de tarefas no repo SmartMoney Bot. Carrega apenas o w
 | indicators | `src/indicators/` | 751 | RSI (Wilder's p14), Breakouts (±0.15%), Divergence (3-pivot), BB Trend (14/2σ trend-follow, 12h TF) |
 | rules | `src/rules/` | 1.470 | Alert engine (5s loop), rule_defs, daily_summary, divergence_processor, BB trend-follow integration (14/2σ @ 12h), symbol routing (`get_symbol_alerts`) |
 | datafeeds | `src/datafeeds/` | 595 | Binance WS/REST, Fear & Greed, Market Caps |
-| notif | `src/notif/` | 951 | Templates PT-BR, formatter (adaptive decimals), throttle (20/hr, 5/min, per-condition cooldown 120min) |
+| notif | `src/notif/` | 951 | Templates PT-BR, formatter (adaptive decimals), throttle (20/hr, 5/min, per-condition cooldown 720min) |
 | storage | `src/storage/` | 290 | SQLAlchemy ORM, models, repo, cleanup, init_db |
 | utils | `src/utils/` | 242 | Logging, healthcheck, timeframes |
 | root | `src/*.py` | ~700 | main.py, config.py, telegram_bot.py |

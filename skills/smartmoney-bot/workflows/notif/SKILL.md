@@ -12,7 +12,7 @@ Modificar formato, conteúdo ou throttling de notificações/alertas Telegram.
 ## Scope
 - `src/notif/templates.py` — Templates PT-BR (RSI, breakout, divergence, BB short/long, mega-alert, daily summary)
 - `src/notif/formatter.py` — Formatação BRT, PT-BR, adaptive price decimals (≥$1→2dp, ≥$0.01→4dp, <$0.01→6dp)
-- `src/notif/throttle.py` — Throttling (20/hr, 5/min, per-condition cooldown 120min), circuit breaker
+- `src/notif/throttle.py` — Throttling (20/hr, 5/min, per-condition cooldown 720min), circuit breaker
 
 ## Triggers
 - "Template", "formato", "mensagem"
@@ -31,7 +31,7 @@ Modificar formato, conteúdo ou throttling de notificações/alertas Telegram.
 - **BRT** (America/Sao_Paulo) para timestamps
 - **Adaptive decimals** in `format_price_br`: ≥$1→2dp, ≥$0.01→4dp, <$0.01→6dp
 - **Throttle** config: `alerts.throttling.max_alerts_per_hour` (default 20)
-- **Per-condition cooldown**: `alerts.throttling.condition_cooldown_minutes` (default 0=disabled, current=120). Blocks same condition_key from re-firing within window. condition_key format: `{TYPE}_{CONDITION}_{SYMBOL}_{INTERVAL}`
+- **Per-condition cooldown**: `alerts.throttling.condition_cooldown_minutes` (default 0=disabled, current=720). Blocks same condition_key from re-firing within window. condition_key format: `{TYPE}_{CONDITION}_{SYMBOL}_{INTERVAL}`
 - **Circuit breaker**: `alerts.circuit_breaker.max_alerts_per_minute` (default 5)
 - **Consolidação** 6s no engine (não duplicar com multi-TF consolidate)
 - **Mega-alerts** para condições extremas (🚨🔴 vs 🔴)
