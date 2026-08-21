@@ -149,13 +149,16 @@ def fetch_structure_dfs(symbol: str) -> Optional[Dict[str, pd.DataFrame]]:
     try:
         with SessionLocal() as session:
             for tf in ("1d", "1w", "1M"):
+                # DESC + reverse → the MOST RECENT candles (BUG FIX 2026-08-21:
+                # ASC LIMIT read the OLDEST window — structure was classified
+                # on 2022/2023 data instead of the live chart).
                 candles = session.query(Candle).filter(
                     and_(
                         Candle.symbol == symbol,
                         Candle.interval == tf,
                         Candle.is_closed == 1,
                     )
-                ).order_by(Candle.open_time.asc()).limit(PIVOT_LOOKBACK + PIVOT_RIGHT).all()
+                ).order_by(Candle.open_time.desc()).limit(PIVOT_LOOKBACK + PIVOT_RIGHT).all()
                 if len(candles) < PIVOT_LEFT + PIVOT_RIGHT + 2:
                     # Normal state for recently-listed symbols (few weekly/
                     # monthly candles) — debug, not warning: the 5s loop
@@ -164,6 +167,7 @@ def fetch_structure_dfs(symbol: str) -> Optional[Dict[str, pd.DataFrame]]:
                         f"Insufficient candles for structure {symbol} {tf}: "
                         f"{len(candles)}")
                     return None
+                candles = list(reversed(candles))  # oldest → newest
                 out[tf] = pd.DataFrame({
                     "open": [c.open for c in candles],
                     "high": [c.high for c in candles],

@@ -171,3 +171,62 @@ class TestMatrix2of3:
         d, meta = structure_matrix_2of3(_broken_up_df(), _broken_up_df(), _up_df())
         assert d == "DOWN"
         assert meta["matrix"]["1d"] == "DOWN"
+
+
+class TestFetchStructureUsesRecentWindow:
+    """Regression (2026-08-21): ASC LIMIT read the OLDEST candles — structure
+    was classified on 2022/2023 data. Must use the MOST RECENT window."""
+
+    def _seed_db_candles(self, monkeypatch, tmp_path, rows_by_tf):
+        """Seed the real Candle model in an in-memory DB and point
+        SessionLocal at it. rows_by_tf: {tf: [(open_time, o, h, l, c)]}."""
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import sessionmaker
+        import src.storage.db as db_mod
+        import src.storage.models as models
+
+        engine = create_engine("sqlite:///:memory:")
+        models.Base.metadata.create_all(engine)
+        TestSession = sessionmaker(bind=engine)
+        with TestSession() as s:
+            for tf, rows in rows_by_tf.items():
+                for ot, o, h, l, c in rows:
+                    s.add(models.Candle(
+                        symbol="TESTUSDT", interval=tf, open_time=ot,
+                        close_time=ot + 86_400_000,
+                        open=o, high=h, low=l, close=c, volume=1.0, is_closed=1))
+            s.commit()
+        monkeypatch.setattr(db_mod, "SessionLocal", TestSession)
+
+    def test_uses_most_recent_not_oldest(self, monkeypatch, tmp_path):
+        """100 candles: oldest half FALLS (LH/LL), newest half is a zigzag
+        RISE (HH+HL). Reading the oldest window would say DOWN; correct = UP."""
+        import src.indicators.structure as st
+
+        def zig_rise(base: float, n: int, t0: int):
+            """Rising sawtooth, 7-bar legs (4 up +3, 3 down −3; net +3/leg):
+            peaks/troughs 3+ bars apart → 3-3 pivots confirm, HH+HL."""
+            rows, level = [], base
+            for i in range(n):
+                if i % 7 >= 4:  # last 3 bars of each leg: pullback
+                    level -= 3.0
+                else:           # first 4 bars: rally
+                    level += 3.0
+                rows.append((t0 + i * 86_400_000, level, level + 1.0,
+                             level - 1.0, level))
+            return rows
+
+        old = [(1_000_000_000_000 + i * 86_400_000, 200.0 - 2 * i,
+                201.0 - 2 * i, 99.0 - 2 * i, 200.0 - 2 * i) for i in range(50)]
+        new = zig_rise(100.0, 50, 2_000_000_000_000)
+        self._seed_db_candles(monkeypatch, tmp_path, {"1d": old + new,
+                                                      "1w": old + new,
+                                                      "1M": old + new})
+        dfs = st.fetch_structure_dfs("TESTUSDT")
+        assert dfs is not None
+        # the window actually used must END in the RISING half (close > 115,
+        # i.e. past the base 100 + first leg), not in the falling half
+        for tf, df in dfs.items():
+            assert float(df["close"].iloc[-1]) > 115.0
+        label, _ = st.structure_label(dfs["1d"])
+        assert label == "UP", f"structure classified on wrong window: {label}"
