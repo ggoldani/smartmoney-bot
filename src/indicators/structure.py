@@ -1,9 +1,10 @@
 """
 Dow structure indicator: swing pivots → HH/HL/LH/LL labels → 2-of-3 matrix.
 
-Ported VERBATIM from crypto-bot scripts/trendlib.py (e55dd46, validated:
-373 flips walk-forward across 10 assets × 3 TFs; invalidation anticipates
-structure flips by 11.7 bars on average, n=15 clean events).
+Ported VERBATIM from crypto-bot scripts/trendlib.py (e55dd46 + mixin fix
+1f48f7b: Dow invalidation also fires on mixed structures — consolidation
+breakout is a directional event; validated: 373 flips walk-forward across
+10 assets × 3 TFs).
 
 Semantics (decided with Gold 2026-08-18):
 - Strict swing pivots: center bar is THE max/min of the 3-3 window (equal
@@ -91,16 +92,17 @@ def structure_label(df: pd.DataFrame, left: int = PIVOT_LEFT,
         meta.update(hh=hh, hl=hl, lh=lh, ll=ll)
         close = float(df["close"].iloc[-1])
         # Dow invalidation: trend holds until the opposite swing breaks.
-        # close < last confirmed HL → uptrend INVALIDATED (flips DOWN);
-        # close > last confirmed LH → downtrend INVALIDATED (flips UP).
-        # Avoids "UP" kept alive by old pivots while the market breaks the
-        # higher low (the new swing can't confirm a pivot for `right` bars).
-        if hh and hl and close < lows[-1]:
-            meta["invalidated"] = "HL_BROKEN"
-            return "DOWN", meta
-        if lh and ll and close > highs[-1]:
-            meta["invalidated"] = "LH_BROKEN"
+        # close > last LH → UP; close < last HL → DOWN — ALSO VALID FOR
+        # MIXED structures (triangle/expansion): a consolidation breakout
+        # is a legitimate Dow event (bug ETH 1d 2026-08-19: close 2328 >
+        # LH 1939 labeled RANGE — Gold reported). Only skip when the clean
+        # structure already says the same direction.
+        if close > highs[-1] and not (hh and hl):
+            meta["invalidated"] = "LH_BROKEN" if (lh or hh) else "RANGE_BREAK_UP"
             return "UP", meta
+        if close < lows[-1] and not (lh and ll):
+            meta["invalidated"] = "HL_BROKEN" if (ll or hl) else "RANGE_BREAK_DOWN"
+            return "DOWN", meta
         if hh and hl:
             return "UP", meta
         if lh and ll:

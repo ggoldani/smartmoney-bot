@@ -3,7 +3,7 @@
 Bot Telegram de alertas crypto (multi-symbol: BTCUSDT, PAXGUSDT, etc).
 Alertas: RSI | Breakouts | Divergência RSI | Resumo Diário (Fear & Greed) | BB Trend.
 
-**Stack:** Python 3.13+ (async) | SQLite + SQLAlchemy | Binance WS | python-telegram-bot 21.x | APScheduler | loguru | pytest (349 tests, 95%+ coverage)
+**Stack:** Python 3.13+ (async) | SQLite + SQLAlchemy | Binance WS | python-telegram-bot 21.x | APScheduler | loguru | pytest (372 tests, 95%+ coverage)
 
 ---
 
@@ -84,7 +84,7 @@ Este repo usa um sistema de **skills/workflows** para carregar apenas o contexto
 
 **Daily Summary:** 21:05 BRT ±1min → Fear & Greed API v3 (exp backoff 2-4-8s) → RSI 1D/1W/1M (ALTA/BAIXA ≥50/<50) → multi-symbol consolidado (full-alert symbols only) → Telegram
 
-**BB Trend-Follow (strategy v4):** Dow structure 2-of-3 (1d/1w/1M) determines trend — `src/indicators/structure.py` (strict swing pivots 3-3, stale-pivot filter, Dow invalidation; ported from crypto-bot trendlib e55dd46) → 2×UP=BULL (LOWER breach→LONG), 2×DOWN=BEAR (UPPER breach→SHORT), sem maioria=nada. RSI(1M) = linha informativa no alerta. Anti-spam: state resets when price returns inside raw bands + per-condition cooldown (720min).
+**BB Trend-Follow (strategy v4):** Dow structure 2-of-3 (1d/1w/1M) determines trend — `src/indicators/structure.py` (strict swing pivots 3-3, stale-pivot filter, Dow invalidation — **também em estrutura mista**: rompimento de consolidação é evento direcional, codes `RANGE_BREAK_*`; ported from crypto-bot trendlib e55dd46+1f48f7b) → 2×UP=BULL (LOWER breach→LONG), 2×DOWN=BEAR (UPPER breach→SHORT), sem maioria=nada. RSI(1M) = linha informativa no alerta. Anti-spam: state resets when price returns inside raw bands + per-condition cooldown (720min).
 
 **Cleanup:** Daily 3AM UTC, >90d candles deleted (min 200/TF)
 
@@ -128,7 +128,7 @@ src/
 └── utils/               # Logging, healthcheck, timeframes
 
 configs/free.yaml        # Config principal
-tests/                   # pytest (349 tests)
+tests/                   # pytest (372 tests)
 docker/                  # Dockerfile
 scripts/                 # deploy.sh, bootstrap.sh, benchmark_io.py
 ```
@@ -159,7 +159,7 @@ scripts/                 # deploy.sh, bootstrap.sh, benchmark_io.py
 
 ## Pre-Commit
 
-`PYTHONPATH=. python src/main.py --dry-run` (no errors, WS multi-symbol connected, divergence_state init) | `PYTHONPATH=. pytest tests/ -v` (349 tests) | `docker stats <200MB` | `PRAGMA integrity_check` OK | No `eval/exec` | No raw SQL
+`PYTHONPATH=. python src/main.py --dry-run` (no errors, WS multi-symbol connected, divergence_state init) | `PYTHONPATH=. pytest tests/ -v` (372 tests) | `docker stats <200MB` | `PRAGMA integrity_check` OK | No `eval/exec` | No raw SQL
 
 ## Performance & Code Style
 

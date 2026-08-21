@@ -13,7 +13,7 @@ Roteamento determinístico de tarefas no repo SmartMoney Bot. Carrega apenas o w
 - **Repo:** `/home/goldani/smartmoney-bot`
 - **Stack:** Python 3.13+ async, Binance WS multi-symbol, SQLite+SQLAlchemy, APScheduler, loguru, python-telegram-bot 21.x
 - **Entry point:** `src/main.py` → startup → backfill → WS → alert engine (5s loop) → Telegram
-- **Config:** `configs/free.yaml` | **Env:** `.env` | **Tests:** pytest (349 tests, 95%+ coverage)
+- **Config:** `configs/free.yaml` | **Env:** `.env` | **Tests:** pytest (372 tests, 95%+ coverage)
 - **Data Flow:** WS multi-symbol → Candles (SQLite) → Indicators (5s) → Rules → Throttle → Telegram
 - **Symbols:** 25 symbols (2 full: BTCUSDT, PAXGUSDT — all alerts; 23 BB-only: ETH/SOL/BNB/XRP/DOGE/AVAX/LINK/LTC/SUI/AAVE/ONDO/ZEC/XLM/AERO/TRX/ADA/BCH/GRAM/HBAR/SHIB/UNI/NEAR/LDO — alerts: ["bb"] only, timeframes ["12h","1M"])
 

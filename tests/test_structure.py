@@ -230,3 +230,62 @@ class TestFetchStructureUsesRecentWindow:
             assert float(df["close"].iloc[-1]) > 115.0
         label, _ = st.structure_label(dfs["1d"])
         assert label == "UP", f"structure classified on wrong window: {label}"
+
+
+# ---------------------------------------------------------------------------
+# Regression: RANGE stuck on breakout (Gold bug 2026-08-21, crypto-bot 1f48f7b)
+# Contracting triangle (falling LHs + rising HLs) + close beyond the last
+# opposite swing = legitimate Dow breakout → directional, not RANGE.
+# ---------------------------------------------------------------------------
+
+def _triangle_df(breakout: str | None = None) -> pd.DataFrame:
+    """Contracting triangle: LHs 145→135 falling, HLs 99→109→119 rising.
+
+    Drift bars 24-26 complete L3's right window BEFORE the breakout bars
+    (27-28) — breakout bars must sit OUTSIDE every confirmed pivot's right
+    window, else they destroy the very swing they break (fixture v1 bug).
+    """
+    closes = (
+        _seg(150, 150, 4)     # plateau → H0=151 (collapsed)
+        + _seg(149, 100, 4)   # dive → L1≈99 @7
+        + _seg(101, 144, 4)   # rally → H1≈145 @11
+        + _seg(143, 110, 4)   # dive → L2≈109 @15
+        + _seg(111, 134, 4)   # rally → H2≈135 @19
+        + _seg(133, 120, 4)   # dive → L3≈119 @23
+        + _seg(121, 125, 3)   # drift @24-26: completes L3 right window
+    )
+    df = _df(closes)
+    if breakout == "up":      # follow-through above LH 135
+        tail = pd.DataFrame(
+            {"open": [136.0, 140.0], "high": [138.0, 142.0],
+             "low": [135.0, 139.0], "close": [137.0, 141.0]})
+    elif breakout == "down":  # follow-through below HL 119
+        tail = pd.DataFrame(
+            {"open": [118.0, 114.0], "high": [119.0, 115.0],
+             "low": [116.0, 112.0], "close": [117.0, 113.0]})
+    else:                     # still inside the triangle
+        tail = pd.DataFrame(
+            {"open": [125.0, 126.0], "high": [127.0, 128.0],
+             "low": [124.0, 125.0], "close": [126.0, 127.0]})
+    return pd.concat([df, tail], ignore_index=True)
+
+
+def test_range_breakout_up_is_not_range():
+    """Triangle + upside breakout = UP (LH_BROKEN), never RANGE."""
+    label, meta = structure_label(_triangle_df(breakout="up"))
+    assert label == "UP"
+    assert meta["invalidated"] == "LH_BROKEN"
+
+
+def test_range_breakdown_down_is_not_range():
+    """Triangle + downside breakdown = DOWN (HL_BROKEN), never RANGE."""
+    label, meta = structure_label(_triangle_df(breakout="down"))
+    assert label == "DOWN"
+    assert meta["invalidated"] == "HL_BROKEN"
+
+
+def test_triangle_inside_stays_range():
+    """Inside the triangle (no breakout) stays RANGE — fix must not inflate."""
+    label, meta = structure_label(_triangle_df())
+    assert label == "RANGE"
+    assert "invalidated" not in meta
