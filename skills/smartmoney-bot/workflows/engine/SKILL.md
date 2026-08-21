@@ -15,7 +15,7 @@ Modificar o alert engine principal, regras de alerta, daily summary ou divergenc
 - `src/rules/daily_summary.py` — Resumo diário (Fear & Greed + RSI 1D/1W/1M)
 - `src/rules/divergence_processor.py` — Processamento de divergência
 - **Symbol routing:** `get_symbol_alerts(symbol)` checks em `_collect_rsi`/`_collect_breakout`/`_collect_bb` + `_process_divergences` + `check_multi_tf_consolidation`
-- **`_determine_trend()`** — usa RSI(1M) apenas (weekly dropado em v2), retorna `tuple[Optional[str], Optional[float]]` (trend, rsi_value)
+- **`_determine_trend()`** — Dow structure 2-de-3 (1d/1w/1M, strategy v4): `fetch_structure_dfs` + `structure_matrix_2of3` → retorna `tuple[Optional[str], Optional[dict]]` (trend, structure c/ matrix+invalidations). Sem maioria → None (sem alerta). Era RSI(1M)>50 até v3 — trocado por simplório.
 - **`_collect_bb_alert()`** state machine — reset quando preço retorna dentro das bands (`is_price_inside_bands`)
 - Integração: `src/config.py` (helpers), `src/storage/repo.py` (queries), `src/indicators/bollinger.py` (BB breach detection)
 
@@ -43,7 +43,7 @@ Modificar o alert engine principal, regras de alerta, daily summary ou divergenc
 - **Recovery zone** 40-60 reseta state (previne spam em reversões)
 - **skip_retroactive_alerts** — não alertar condições enquanto bot esteve offline
 - **Symbol routing:** cada `_collect_*` checa `get_symbol_alerts(symbol)` antes de processar (subset de alerts por symbol)
-- **BB trend filter:** `_determine_trend` usa RSI(1M) apenas, retorna `(trend, rsi_value)` tuple
+- **BB trend filter:** `_determine_trend` = Dow 2-de-3 (1d/1w/1M), retorna `(trend, structure)` tuple; RSI(1M) fetch separado só pro corpo do alerta
 - **Sem hardcode** — config via `get_*_config()`
 - **Type hints** em todas funções
 - **loguru** para logging (nunca `print`)

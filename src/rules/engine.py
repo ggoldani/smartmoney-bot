@@ -28,6 +28,7 @@ from src.config import (
 from src.indicators.rsi import analyze_rsi, analyze_rsi_all_timeframes
 from src.indicators.breakouts import check_breakout
 from src.indicators.bollinger import check_bb_breach, is_price_inside_bands
+from src.indicators.structure import fetch_structure_dfs, structure_matrix_2of3
 from src.notif.templates import (
     template_rsi_overbought,
     template_rsi_oversold,
@@ -307,33 +308,35 @@ class AlertEngine:
         """Return template function for BB trend-follow type."""
         return template_bb_short if bb_type == "SHORT" else template_bb_long
 
-    def _determine_trend(self, symbol: str) -> tuple[Optional[str], Optional[float]]:
+    def _determine_trend(self, symbol: str) -> tuple[Optional[str], Optional[dict]]:
         """
-        Determine trend from RSI on monthly only.
-        Weekly dropped per strategy v2.
+        Determine trend from Dow structure 1d/1w/1M, strict 2-of-3 majority
+        (replaces RSI(1M)-only from strategy v2 — too simplistic).
+
+        Ported from crypto-bot trendlib (e55dd46): strict swing pivots 3-3,
+        stale-pivot filter, Dow invalidation (close breaks last HL/LH → flip).
 
         Returns:
-            (trend, rsi_value) where trend is "BULL", "BEAR", or None,
-            and rsi_value is the raw RSI(1M) float (or None if unavailable).
+            (trend, structure) where trend is "BULL", "BEAR", or None
+            (2-of-3 not reached — no signal on either side), and structure
+            carries the per-TF matrix {"1d": .., "1w": .., "1M": ..} plus
+            invalidation flags for template context.
         """
-        trend_cfg = self.bb_config.get('trend', {})
-        rsi_period = trend_cfg.get('rsi_period', 14)
-        threshold = trend_cfg.get('threshold', 50)
-
-        rsi_1M = analyze_rsi(symbol, "1M", period=rsi_period, _use_config=False)
-
-        if not rsi_1M:
+        dfs = fetch_structure_dfs(symbol)
+        if dfs is None:
             return None, None
 
-        val_1M = rsi_1M.get("rsi")
-        if val_1M is None:
-            return None, None
-
-        if val_1M > threshold:
-            return "BULL", val_1M
-        if val_1M < threshold:
-            return "BEAR", val_1M
-        return None, val_1M
+        direction, meta = structure_matrix_2of3(dfs["1d"], dfs["1w"], dfs["1M"])
+        structure = {
+            "matrix": meta["matrix"],
+            "invalidated": [tf for tf, m in meta["pivots"].items()
+                            if m.get("invalidated")],
+        }
+        if direction == "UP":
+            return "BULL", structure
+        if direction == "DOWN":
+            return "BEAR", structure
+        return None, structure
 
     def _get_rsi_severity(self, condition: str) -> int:
         """
@@ -441,6 +444,8 @@ class AlertEngine:
             alert_dict['bb_middle'] = result.get('bb_middle')
             alert_dict['effective_band'] = result.get('effective_band')
             alert_dict['rsi_1M'] = result.get('rsi_1M')
+            alert_dict['structure_matrix'] = result.get('structure_matrix')
+            alert_dict['structure_invalidated'] = result.get('structure_invalidated')
 
         self.pending_alerts.append(alert_dict)
 
@@ -628,10 +633,10 @@ class AlertEngine:
         if not result:
             return
 
-        # Determine trend (returns (trend, rsi_value) — reuse rsi for template enrichment)
-        trend, rsi_1M_value = self._determine_trend(symbol)
+        # Determine trend (returns (trend, structure) — matrix shown in alert)
+        trend, structure = self._determine_trend(symbol)
         if trend is None:
-            return  # Neutral trend, no alert
+            return  # No 2-of-3 majority, no alert
 
         # Map breach direction + trend → alert condition
         # BEAR trend + UPPER breach → SHORT (mean reversion short)
@@ -652,8 +657,11 @@ class AlertEngine:
         if not self._check_throttle_and_mark(condition_key, alert_key, tracker_key, condition):
             return
 
-        # Enrich result with trend context for template (reuse value from _determine_trend)
-        result["rsi_1M"] = rsi_1M_value
+        # Enrich result with structure matrix + RSI 1M context for template
+        result["structure_matrix"] = structure["matrix"] if structure else None
+        result["structure_invalidated"] = structure.get("invalidated") if structure else None
+        rsi_ctx = analyze_rsi(symbol, "1M", _use_config=False)
+        result["rsi_1M"] = rsi_ctx.get("rsi") if rsi_ctx else None
 
         self._collect_single_alert(
             alert_type='BB',

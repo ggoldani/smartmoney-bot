@@ -137,10 +137,14 @@ indicators:
     # BB series includes the LIVE price as last point (self-inflation filter).
     # buffer_pct kept at 0 — self-inflation already filters marginal breaches.
     buffer_pct: 0.0
-    # Trend filter: RSI on weekly + monthly determines direction
+    # Trend filter (strategy v4): Dow structure 2-of-3 (1d/1w/1M) determines
+    # direction — strict swing pivots 3-3, stale filter, Dow invalidation
+    # (ported from crypto-bot trendlib, e55dd46). RSI(1M) is context only.
+    # 2-of-3 UP → BULL (LONG on lower breach); 2-of-3 DOWN → BEAR (SHORT on
+    # upper breach); no majority → no alert.
     trend:
-      rsi_period: 14
-      threshold: 50   # < threshold = downtrend (seek SHORT), > threshold = uptrend (seek LONG)
+      method: dow_2of3
+      rsi_period: 14   # informative line only (RSI 1M in the alert body)
 
   divergence:
     enabled: true
