@@ -84,7 +84,7 @@ Este repo usa um sistema de **skills/workflows** para carregar apenas o contexto
 
 **Daily Summary:** 21:05 BRT ±1min → Fear & Greed API v3 (exp backoff 2-4-8s) → RSI 1D/1W/1M (ALTA/BAIXA ≥50/<50) → multi-symbol consolidado (full-alert symbols only) → Telegram
 
-**BB Trend-Follow:** RSI(1M) determines trend (BULL/BEAR) → price breaches BB upper (BEAR→SHORT) or lower (BULL→LONG) → alert. Anti-spam: state resets when price returns inside raw bands + per-condition cooldown (720min).
+**BB Trend-Follow (strategy v4):** Dow structure 2-of-3 (1d/1w/1M) determines trend — `src/indicators/structure.py` (strict swing pivots 3-3, stale-pivot filter, Dow invalidation; ported from crypto-bot trendlib e55dd46) → 2×UP=BULL (LOWER breach→LONG), 2×DOWN=BEAR (UPPER breach→SHORT), sem maioria=nada. RSI(1M) = linha informativa no alerta. Anti-spam: state resets when price returns inside raw bands + per-condition cooldown (720min).
 
 **Cleanup:** Daily 3AM UTC, >90d candles deleted (min 200/TF)
 
