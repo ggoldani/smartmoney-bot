@@ -10,17 +10,28 @@ import pytz
 
 def format_price_br(price: float) -> str:
     """
-    Format price in Brazilian format: $67.420,50
-    (dot for thousands, comma for decimals)
+    Format price in Brazilian format with adaptive decimal precision.
+
+    Decimal rules:
+        price >= 1      → 2 decimals  ($67.420,50)
+        price >= 0.01   → 4 decimals  ($0,6234)
+        price <  0.01   → 6 decimals  ($0,000023)
 
     Args:
-        price: Price value (e.g., 67420.50)
+        price: Price value (e.g., 67420.50, 0.6234, 0.0000234)
 
     Returns:
-        Formatted string (e.g., "$67.420,50")
+        Formatted string (e.g., "$67.420,50", "$0,6234")
     """
-    # Format with 2 decimal places
-    formatted = f"{price:,.2f}"
+    abs_price = abs(price)
+    if abs_price >= 1:
+        decimals = 2
+    elif abs_price >= 0.01:
+        decimals = 4
+    else:
+        decimals = 6
+
+    formatted = f"{price:,.{decimals}f}"
 
     # Replace default formatting (comma for thousands, dot for decimals)
     # with BR format (dot for thousands, comma for decimals)

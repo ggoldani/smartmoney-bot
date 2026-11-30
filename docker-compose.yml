@@ -24,6 +24,8 @@ services:
       - ./data:/app/data
       - ./logs:/app/logs
       - ./configs:/app/configs:ro
+      # Signal export for Hermes consumption
+      - /home/goldani/crypto-bot/signals:/app/signals
 
     # Resource limits (VPS básico)
     deploy:

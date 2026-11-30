@@ -124,15 +124,18 @@ class TestAlertThrottler:
         assert throttler.max_alerts_per_hour == 20
         assert throttler.max_alerts_per_minute == 5
         assert throttler.circuit_breaker_enabled is True
+        assert throttler.condition_cooldown_minutes == 0
 
     def test_throttler_custom_limits(self):
         """AlertThrottler should accept custom limits."""
         throttler = AlertThrottler(
             max_alerts_per_hour=30,
-            max_alerts_per_minute=8
+            max_alerts_per_minute=8,
+            condition_cooldown_minutes=45
         )
         assert throttler.max_alerts_per_hour == 30
         assert throttler.max_alerts_per_minute == 8
+        assert throttler.condition_cooldown_minutes == 45
 
     def test_throttler_can_send_first_alert(self):
         """First alert should always be allowed."""
@@ -389,3 +392,102 @@ class TestThrottleEdgeCases:
         history.add_alert(now)
 
         assert history.count_in_last_minute() == 3
+
+
+class TestConditionCooldown:
+    """Tests for per-condition cooldown feature."""
+
+    def test_cooldown_blocks_same_condition_within_window(self):
+        """Same condition_key should be blocked within cooldown window."""
+        throttler = AlertThrottler(
+            max_alerts_per_hour=100,
+            max_alerts_per_minute=100,
+            condition_cooldown_minutes=45
+        )
+        # First alert allowed
+        throttler.record_alert("BB_SHORT_ADAUSDT_12h")
+        can_send, _ = throttler.can_send_alert("BB_SHORT_ADAUSDT_12h")
+        assert can_send is False
+
+    def test_cooldown_different_condition_allowed(self):
+        """Different condition_key should NOT be blocked by another condition's cooldown."""
+        throttler = AlertThrottler(
+            max_alerts_per_hour=100,
+            max_alerts_per_minute=100,
+            condition_cooldown_minutes=45
+        )
+        throttler.record_alert("BB_SHORT_ADAUSDT_12h")
+        can_send, reason = throttler.can_send_alert("BB_SHORT_XRPUSDT_12h")
+        assert can_send is True
+        assert reason is None
+
+    def test_cooldown_allows_after_expiry(self):
+        """Same condition should be allowed after cooldown expires."""
+        throttler = AlertThrottler(
+            max_alerts_per_hour=100,
+            max_alerts_per_minute=100,
+            condition_cooldown_minutes=45
+        )
+        # Record alert 46 minutes ago (past cooldown)
+        old_time = datetime.now(timezone.utc) - timedelta(minutes=46)
+        throttler.record_alert("BB_SHORT_ADAUSDT_12h")
+        # Override the timestamp
+        throttler.condition_history["BB_SHORT_ADAUSDT_12h"].timestamps.clear()
+        throttler.condition_history["BB_SHORT_ADAUSDT_12h"].add_alert(old_time)
+
+        can_send, reason = throttler.can_send_alert("BB_SHORT_ADAUSDT_12h")
+        assert can_send is True
+        assert reason is None
+
+    def test_cooldown_zero_disabled(self):
+        """Cooldown disabled (0) should never block on condition."""
+        throttler = AlertThrottler(
+            max_alerts_per_hour=100,
+            max_alerts_per_minute=100,
+            condition_cooldown_minutes=0
+        )
+        throttler.record_alert("BB_SHORT_ADAUSDT_12h")
+        can_send, _ = throttler.can_send_alert("BB_SHORT_ADAUSDT_12h")
+        assert can_send is True
+
+    def test_cooldown_reason_message_contains_key(self):
+        """Cooldown block reason should mention the condition key."""
+        throttler = AlertThrottler(
+            max_alerts_per_hour=100,
+            max_alerts_per_minute=100,
+            condition_cooldown_minutes=45
+        )
+        throttler.record_alert("BB_SHORT_ADAUSDT_12h")
+        can_send, reason = throttler.can_send_alert("BB_SHORT_ADAUSDT_12h")
+        assert can_send is False
+        assert "BB_SHORT_ADAUSDT_12h" in reason
+
+    def test_cooldown_boundary_just_before_expiry(self):
+        """Cooldown should block 1 second before expiry."""
+        throttler = AlertThrottler(
+            max_alerts_per_hour=100,
+            max_alerts_per_minute=100,
+            condition_cooldown_minutes=45
+        )
+        # Record alert 44min 59sec ago (just inside cooldown)
+        old_time = datetime.now(timezone.utc) - timedelta(minutes=44, seconds=59)
+        throttler.condition_history["BB_SHORT_ADAUSDT_12h"] = AlertHistory()
+        throttler.condition_history["BB_SHORT_ADAUSDT_12h"].add_alert(old_time)
+
+        can_send, _ = throttler.can_send_alert("BB_SHORT_ADAUSDT_12h")
+        assert can_send is False
+
+    def test_cooldown_does_not_interfere_with_global_limits(self):
+        """Global hourly limit should still apply even with cooldown disabled."""
+        throttler = AlertThrottler(
+            max_alerts_per_hour=2,
+            max_alerts_per_minute=100,
+            condition_cooldown_minutes=45
+        )
+        throttler.record_alert("cond_A")
+        throttler.record_alert("cond_B")
+
+        # 3rd alert (different condition) should hit global limit
+        can_send, reason = throttler.can_send_alert("cond_C")
+        assert can_send is False
+        assert "horário" in reason

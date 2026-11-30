@@ -13,7 +13,7 @@ Implementar ou modificar indicadores técnicos no módulo `src/indicators/`.
 - `src/indicators/rsi.py` — RSI Wilder's período 14
 - `src/indicators/breakouts.py` — Breakouts ±0.15%
 - `src/indicators/divergence.py` — Divergência 3-pivot, RSI thresholds 40/60
-- `src/indicators/bollinger.py` — Bollinger Bands (21, 2σ) trend-follow breach detection
+- `src/indicators/bollinger.py` — Bollinger Bands (14, 2σ) trend-follow breach detection, 12h timeframe
 - Integração: `src/rules/engine.py` (chamadas), `src/notif/templates.py` (templates), `configs/free.yaml` (thresholds)
 
 ## Triggers
@@ -33,7 +33,7 @@ Implementar ou modificar indicadores técnicos no módulo `src/indicators/`.
 - **Sem hardcode** — thresholds via `get_*_config()`
 - **Período RSI** sempre do config (`indicators.rsi.period`)
 - **Pivot window** (`pivot_left`, `pivot_right`) sempre do config
-- **BB period/std/buffer** sempre do config (`indicators.bollinger.*`)
+- **BB period/std/buffer** sempre do config (`indicators.bollinger.*`); buffer_pct mantém 0.0 (live-price series substitui buffer)
 - **loguru** para logging (nunca `print`)
 - **Sem `eval`/`exec`**
 - **Sem raw SQL** — usar SQLAlchemy ORM via `src/storage/repo.py`
@@ -49,7 +49,7 @@ Implementar ou modificar indicadores técnicos no módulo `src/indicators/`.
 5. Adicionar config em `configs/free.yaml` sob `indicators.<nome>`
 6. Adicionar helper `get_<nome>_config()` em `src/config.py`
 7. Escrever testes em `tests/test_indicators.py`
-8. Atualizar `src/CLAUDE.md` se arquitetura mudou
+8. Atualizar `AGENTS.md` se arquitetura mudou
 
 ### Modificar indicador existente
 1. Ler o indicador alvo em `src/indicators/`
@@ -62,7 +62,7 @@ Implementar ou modificar indicadores técnicos no módulo `src/indicators/`.
 - Testes passando
 - Templates PT-BR criados (se novo)
 - Config YAML atualizada (se novos thresholds)
-- `src/CLAUDE.md` atualizado (se arquitetura mudou)
+- `AGENTS.md` atualizado (se arquitetura mudou)
 
 ## Review gate
 - [ ] `PYTHONPATH=. python src/main.py --dry-run` — sem erros
@@ -77,6 +77,7 @@ Implementar ou modificar indicadores técnicos no módulo `src/indicators/`.
 ## References
 - `src/indicators/rsi.py` — padrão de implementação (Wilder's smoothing)
 - `src/indicators/divergence.py` — padrão 3-pivot com RSI confirmation
-- `src/indicators/bollinger.py` — BB calculation (pandas rolling, ddof=0) + breach with buffer + trend-follow
+- `src/indicators/bollinger.py` — BB (14/2σ @ 12h): série = (period−1) candles FECHADOS + PREÇO ATUAL (live price) como último ponto; SMA ±2σ·pstdev(ddof=0); buffer_pct: 0.0 (self-inflation da banda com preço vivo substitui o buffer — validado A/B: WR 48%→58%); `is_price_inside_bands` usa a MESMA série (reset anti-spam coerente); trend-follow via estrutura Dow 2-de-3 (v4; ver `structure.py`)
+- `src/indicators/structure.py` — Dow structure (strategy v4, port do crypto-bot trendlib e55dd46+1f48f7b (invalidação Dow também em estrutura mista — RANGE_BREAK_*)): pivôs swing estritos 3-3 (centro = máximo/único extremo da janela; empate ≠ pivô; confirmação `right` barras depois = sem lookahead), stale-pivot filter (pivô deixando <1/4 da janela não vota), invalidação Dow (HH+HL mas close < último HL → DOWN agora; espelho LH_BROKEN), matriz 2-de-3 (1d/1w/1M maioria estrita; RANGE/NONE abstêm); `fetch_structure_dfs` busca 1d/1w/1M fechados (falta de candles = fail-closed None)
 - `configs/free.yaml` — estrutura de config de indicadores
 - `src/rules/engine.py` — padrão de integração (chamadas no loop 5s)

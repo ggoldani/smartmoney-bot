@@ -10,16 +10,16 @@ parent: smartmoney-bot
 Modificar formato, conteúdo ou throttling de notificações/alertas Telegram.
 
 ## Scope
-- `src/notif/templates.py` — Templates PT-BR (RSI, breakout, divergence, mega-alert, daily summary)
-- `src/notif/formatter.py` — Formatação BRT, PT-BR
-- `src/notif/throttle.py` — Throttling (20/hr, 5/min), circuit breaker
+- `src/notif/templates.py` — Templates PT-BR (RSI, breakout, divergence, BB short/long, mega-alert, daily summary)
+- `src/notif/formatter.py` — Formatação BRT, PT-BR, adaptive price decimals (≥$1→2dp, ≥$0.01→4dp, <$0.01→6dp)
+- `src/notif/throttle.py` — Throttling (20/hr, 5/min, per-condition cooldown 720min), circuit breaker
 
 ## Triggers
 - "Template", "formato", "mensagem"
 - "PT-BR", "texto do alerta"
-- "Throttle", "rate limit", "spam"
+- "Throttle", "rate limit", "spam", "cooldown"
 - "Circuit breaker"
-- "Formatter", "timezone", "BRT"
+- "Formatter", "timezone", "BRT", "decimals", "price format"
 
 ## Inputs
 - Especificação do formato/conteúdo
@@ -29,7 +29,9 @@ Modificar formato, conteúdo ou throttling de notificações/alertas Telegram.
 ## Invariants
 - **PT-BR** em todos templates de alerta
 - **BRT** (America/Sao_Paulo) para timestamps
+- **Adaptive decimals** in `format_price_br`: ≥$1→2dp, ≥$0.01→4dp, <$0.01→6dp
 - **Throttle** config: `alerts.throttling.max_alerts_per_hour` (default 20)
+- **Per-condition cooldown**: `alerts.throttling.condition_cooldown_minutes` (default 0=disabled, current=720). Blocks same condition_key from re-firing within window. condition_key format: `{TYPE}_{CONDITION}_{SYMBOL}_{INTERVAL}`
 - **Circuit breaker**: `alerts.circuit_breaker.max_alerts_per_minute` (default 5)
 - **Consolidação** 6s no engine (não duplicar com multi-TF consolidate)
 - **Mega-alerts** para condições extremas (🚨🔴 vs 🔴)
@@ -37,7 +39,6 @@ Modificar formato, conteúdo ou throttling de notificações/alertas Telegram.
 - **Sem hardcode** — thresholds via config
 - **async/await** quando chamado de contexto async (throttle calls)
 - **loguru** para logging (nunca `print`)
-- **Type hints** em todas funções
 - **Sem `eval`/`exec`**
 - Segue constraints hard do orquestrador (`async/await`, `loguru`, Type hints, sem `eval`/`exec`)
 

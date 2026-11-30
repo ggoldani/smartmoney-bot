@@ -61,7 +61,7 @@ Modificar configuração do bot: thresholds, symbols, feature flags, env vars.
 ### Adicionar symbol BB-only
 1. Adicionar entry em `configs/free.yaml` → `symbols:` com:
    - `name: "<SYMBOL>USDT"`
-   - `timeframes: ["1d", "1M"]` (apenas timeframes necessários para BB trend-follow)
+   - `timeframes: ["12h", "1M"]` (apenas timeframes necessários para BB trend-follow)
    - `alerts: ["bb"]` (subset — só alerta BB, não RSI/breakout/divergence)
 2. O engine lê via `get_symbol_alerts(symbol)` e pula `_collect_rsi`/`_collect_breakout`/`_process_divergences` para esse symbol
 3. Backfill automático no startup (200 candles por timeframe)

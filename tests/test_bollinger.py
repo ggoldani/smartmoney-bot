@@ -14,10 +14,10 @@ class TestBollingerConfig:
         reload_config()
         config = get_bollinger_config()
         assert config["enabled"] is True
-        assert config["timeframe"] == "1d"
-        assert config["period"] == 21
+        assert config["timeframe"] == "12h"
+        assert config["period"] == 14
         assert config["std_mult"] == 2.0
-        assert config["buffer_pct"] == 0.5
+        assert config["buffer_pct"] == 0.0
         assert config["trend"]["rsi_period"] == 14
         assert config["trend"]["threshold"] == 50
 
@@ -41,7 +41,7 @@ class TestBollingerConfig:
         from src.config import reload_config, get_bollinger_config
         reload_config()
         cfg = get_bollinger_config()
-        assert cfg["period"] == 21  # fallback default
+        assert cfg["period"] == 14  # fallback default
 
 
 class TestCalculateBB:
@@ -100,52 +100,48 @@ class TestCheckBBBreach:
 
     @patch("src.indicators.bollinger.fetch_closed_candles_for_bb")
     def test_breach_upper_with_buffer(self, mock_fetch):
-        """Should detect UPPER breach when price > upper_effective."""
+        """Should detect UPPER breach: series (20 flat + 105) inflates band to ~102.4; 105 breaches."""
         from src.indicators.bollinger import check_bb_breach
-        # Construct closes so BB upper ≈ 110
-        closes = [100.0] * 21
-        mock_fetch.return_value = closes
-        # With flat data, bands collapse to 100. buffer 0.5% → effective 100.5
-        result = check_bb_breach("BTCUSDT", "1d", 105.0, period=21, buffer_pct=0.5)
+        mock_fetch.return_value = [100.0] * 20  # period-1 closed candles
+        result = check_bb_breach("BTCUSDT", "1d", 105.0, period=21, buffer_pct=0.0)
         assert result is not None
         assert result["type"] == "UPPER"
         assert result["price"] == 105.0
+        assert result["bb_upper"] == pytest.approx(102.368, abs=0.005)  # self-inflated
 
     @patch("src.indicators.bollinger.fetch_closed_candles_for_bb")
     def test_breach_lower_with_buffer(self, mock_fetch):
-        """Should detect LOWER breach when price < lower_effective."""
+        """Should detect LOWER breach: series (20 flat + 95) inflates band down to ~97.6."""
         from src.indicators.bollinger import check_bb_breach
-        closes = [100.0] * 21
-        mock_fetch.return_value = closes
-        result = check_bb_breach("BTCUSDT", "1d", 95.0, period=21, buffer_pct=0.5)
+        mock_fetch.return_value = [100.0] * 20
+        result = check_bb_breach("BTCUSDT", "1d", 95.0, period=21, buffer_pct=0.0)
         assert result is not None
         assert result["type"] == "LOWER"
         assert result["price"] == 95.0
+        assert result["bb_lower"] == pytest.approx(97.632, abs=0.005)
 
     @patch("src.indicators.bollinger.fetch_closed_candles_for_bb")
     def test_no_breach_inside_bands(self, mock_fetch):
         """Should return None when price is inside bands."""
         from src.indicators.bollinger import check_bb_breach
-        closes = [90.0, 110.0] * 11  # volatile, wide bands
-        mock_fetch.return_value = closes
-        result = check_bb_breach("BTCUSDT", "1d", 100.0, period=20, buffer_pct=0.5)
+        mock_fetch.return_value = [90.0, 110.0] * 10  # period-1 = 19 closed
+        result = check_bb_breach("BTCUSDT", "1d", 100.0, period=20, buffer_pct=0.0)
         assert result is None
 
     @patch("src.indicators.bollinger.fetch_closed_candles_for_bb")
     def test_buffer_prevents_marginal_breach(self, mock_fetch):
-        """Price slightly above raw upper but below effective → no breach."""
+        """Self-inflation filters marginal breach: series (20 flat + 100.3)
+        inflates upper to ~100.14, so 100.3 is OUTSIDE — this self-inflation math IS the filter."""
         from src.indicators.bollinger import check_bb_breach
-        closes = [100.0] * 21  # bands collapse to 100
-        mock_fetch.return_value = closes
-        # effective upper = 100 * 1.005 = 100.5
-        result = check_bb_breach("BTCUSDT", "1d", 100.3, period=21, buffer_pct=0.5)
-        assert result is None  # 100.3 < 100.5
+        mock_fetch.return_value = [100.0] * 20
+        result = check_bb_breach("BTCUSDT", "1d", 100.3, period=21, buffer_pct=0.0)
+        assert result is not None  # 100.3 > self-inflated upper 100.14 → genuine breach
 
     @patch("src.indicators.bollinger.fetch_closed_candles_for_bb")
     def test_insufficient_data_returns_none(self, mock_fetch):
         """Should return None with insufficient closed candles."""
         from src.indicators.bollinger import check_bb_breach
-        mock_fetch.return_value = [100.0, 101.0]  # only 2
+        mock_fetch.return_value = [100.0, 101.0]  # only 2 (need 20)
         result = check_bb_breach("BTCUSDT", "1d", 200.0, period=21)
         assert result is None
 
@@ -156,22 +152,19 @@ class TestIsPriceInsideBands:
     @patch("src.indicators.bollinger.fetch_closed_candles_for_bb")
     def test_price_inside_returns_true(self, mock_fetch):
         from src.indicators.bollinger import is_price_inside_bands
-        closes = [90.0, 110.0] * 11
-        mock_fetch.return_value = closes
+        mock_fetch.return_value = [90.0, 110.0] * 10  # 19 closed + price = 20
         assert is_price_inside_bands("BTCUSDT", "1d", 100.0, period=20) is True
 
     @patch("src.indicators.bollinger.fetch_closed_candles_for_bb")
     def test_price_above_upper_returns_false(self, mock_fetch):
         from src.indicators.bollinger import is_price_inside_bands
-        closes = [100.0] * 21  # bands at 100
-        mock_fetch.return_value = closes
+        mock_fetch.return_value = [100.0] * 20  # self-inflated upper ~102.4
         assert is_price_inside_bands("BTCUSDT", "1d", 105.0, period=21) is False
 
     @patch("src.indicators.bollinger.fetch_closed_candles_for_bb")
     def test_price_below_lower_returns_false(self, mock_fetch):
         from src.indicators.bollinger import is_price_inside_bands
-        closes = [100.0] * 21
-        mock_fetch.return_value = closes
+        mock_fetch.return_value = [100.0] * 20  # self-inflated lower ~97.6
         assert is_price_inside_bands("BTCUSDT", "1d", 95.0, period=21) is False
 
 

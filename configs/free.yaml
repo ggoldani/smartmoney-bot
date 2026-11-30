@@ -12,56 +12,83 @@ telegram:
   # Send shutdown message when maintenance begins
   shutdown_message: true
 
-# Symbols to monitor (free tier: 2 full + 14 BB-only)
+# Symbols to monitor (free tier: 2 full + BB-only)
 symbols:
   - name: "BTCUSDT"
-    timeframes: ["4h", "1d", "1w", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["rsi", "breakout", "divergence", "bb"]
   - name: "PAXGUSDT"
-    timeframes: ["4h", "1d", "1w", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["rsi", "breakout", "divergence", "bb"]
   - name: "ETHUSDT"
-    # 1d = BB calculation; 1M = trend filter (RSI monthly). BB-only, no RSI/breakout/divergence alerts.
-    timeframes: ["1d", "1M"]
+    # 12h = BB calc; 1d = structural trail; 1M = trend filter (RSI monthly).
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "SOLUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "BNBUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "XRPUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "DOGEUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "AVAXUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "LINKUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "LTCUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "SUIUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "AAVEUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "ONDOUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "ZECUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "XLMUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
   - name: "AEROUSDT"
-    timeframes: ["1d", "1M"]
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
+    alerts: ["bb"]
+  - name: "TRXUSDT"
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
+    alerts: ["bb"]
+  - name: "ADAUSDT"
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
+    alerts: ["bb"]
+  - name: "BCHUSDT"
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
+    alerts: ["bb"]
+  - name: "GRAMUSDT"
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
+    alerts: ["bb"]
+  - name: "HBARUSDT"
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
+    alerts: ["bb"]
+  - name: "SHIBUSDT"
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
+    alerts: ["bb"]
+  - name: "UNIUSDT"
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
+    alerts: ["bb"]
+  - name: "NEARUSDT"
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
+    alerts: ["bb"]
+  - name: "LDOUSDT"
+    timeframes: ["4h", "12h", "1d", "1w", "1M"]
     alerts: ["bb"]
 
 
@@ -104,15 +131,20 @@ indicators:
 
   bollinger:
     enabled: true
-    timeframe: "1d"
-    period: 21
+    timeframe: "12h"
+    period: 14
     std_mult: 2.0
-    # Buffer applied to bands to filter marginal breaches (0.5% = price must exceed band by 0.5%)
-    buffer_pct: 0.5
-    # Trend filter: RSI on weekly + monthly determines direction
+    # BB series includes the LIVE price as last point (self-inflation filter).
+    # buffer_pct kept at 0 — self-inflation already filters marginal breaches.
+    buffer_pct: 0.0
+    # Trend filter (strategy v4): Dow structure 2-of-3 (1d/1w/1M) determines
+    # direction — strict swing pivots 3-3, stale filter, Dow invalidation
+    # (ported from crypto-bot trendlib, e55dd46). RSI(1M) is context only.
+    # 2-of-3 UP → BULL (LONG on lower breach); 2-of-3 DOWN → BEAR (SHORT on
+    # upper breach); no majority → no alert.
     trend:
-      rsi_period: 14
-      threshold: 50   # < threshold = downtrend (seek SHORT), > threshold = uptrend (seek LONG)
+      method: dow_2of3
+      rsi_period: 14   # informative line only (RSI 1M in the alert body)
 
   divergence:
     enabled: true
@@ -153,6 +185,9 @@ alerts:
   throttling:
     enabled: true
     max_alerts_per_hour: 20
+    # Per-condition cooldown (minutes). Blocks same condition_key (e.g., BB_SHORT_ADAUSDT_12h)
+    # from firing again within this window. 0 = disabled.
+    condition_cooldown_minutes: 720
 
   # Daily summary: Fear & Greed Index + RSI 1D/1W/1M
   daily_summary:

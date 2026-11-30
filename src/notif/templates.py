@@ -205,12 +205,14 @@ Mín anterior: {prev_low} | -{change_pct}
 def template_bb_short(data: Dict) -> str:
     """
     Template for BB trend-follow SHORT alert.
-    Triggered when downtrend (RSI 1M < 50) and price breaches BB upper band.
+    Triggered when BEAR structure 2-of-3 (1d/1w/1M) and price breaches BB upper band.
 
     Args:
         data: {
             "symbol": "BTCUSDT", "interval": "1d", "price": 67500.0,
             "bb_upper": 67000.0, "effective_band": 67335.0,
+            "structure_matrix": {"1d": "DOWN", "1w": "DOWN", "1M": "UP"},
+            "structure_invalidated": ["1M"],
             "rsi_1M": 38.0
         }
     """
@@ -219,14 +221,16 @@ def template_bb_short(data: Dict) -> str:
     price = format_price_br(data["price"])
     bb_upper = format_price_br(data["bb_upper"])
     effective = format_price_br(data["effective_band"])
-    rsi_1M = format_rsi_value(data["rsi_1M"])
+    structure = _format_structure_line(data)
+    rsi_1M = format_rsi_value(data.get("rsi_1M"))
     timestamp = format_datetime_br()
 
     return f"""BB Trend SHORT ({timeframe})
 
 {symbol} {price}
 Banda superior: {bb_upper} (efetiva: {effective})
-Tendência: RSI 1M {rsi_1M} (baixa)
+Tendência: {structure}
+RSI 1M: {rsi_1M} (contexto)
 
 {timestamp}
 {ALERT_DISCLAIMER}"""
@@ -235,12 +239,13 @@ Tendência: RSI 1M {rsi_1M} (baixa)
 def template_bb_long(data: Dict) -> str:
     """
     Template for BB trend-follow LONG alert.
-    Triggered when uptrend (RSI 1M > 50) and price breaches BB lower band.
+    Triggered when BULL structure 2-of-3 (1d/1w/1M) and price breaches BB lower band.
 
     Args:
         data: {
             "symbol": "BTCUSDT", "interval": "1d", "price": 94500.0,
             "bb_lower": 95000.0, "effective_band": 94525.0,
+            "structure_matrix": {"1d": "UP", "1w": "UP", "1M": "DOWN"},
             "rsi_1M": 62.0
         }
     """
@@ -249,17 +254,39 @@ def template_bb_long(data: Dict) -> str:
     price = format_price_br(data["price"])
     bb_lower = format_price_br(data["bb_lower"])
     effective = format_price_br(data["effective_band"])
-    rsi_1M = format_rsi_value(data["rsi_1M"])
+    structure = _format_structure_line(data)
+    rsi_1M = format_rsi_value(data.get("rsi_1M"))
     timestamp = format_datetime_br()
 
     return f"""BB Trend LONG ({timeframe})
 
 {symbol} {price}
 Banda inferior: {bb_lower} (efetiva: {effective})
-Tendência: RSI 1M {rsi_1M} (alta)
+Tendência: {structure}
+RSI 1M: {rsi_1M} (contexto)
 
 {timestamp}
 {ALERT_DISCLAIMER}"""
+
+
+def _format_structure_line(data: Dict) -> str:
+    """Format the Dow 2-of-3 matrix for BB templates.
+
+    Example: "2-de-3 baixa (1d ↓, 1w ↓, 1M ↑) [1M invalidada]"
+    Falls back to "—" when the matrix is missing (shouldn't happen live).
+    """
+    matrix = data.get("structure_matrix") or {}
+    if not matrix:
+        return "—"
+    arrows = {"UP": "↑", "DOWN": "↓", "RANGE": "→", "NONE": "·"}
+    parts = [f"{tf} {arrows.get(v, '?')}" for tf, v in matrix.items()]
+    line = ", ".join(parts)
+    invalidated = data.get("structure_invalidated") or []
+    if invalidated:
+        line += f" [{', '.join(invalidated)} invalidada]"
+    # direction word from the majority implied by the alert condition
+    word = "baixa" if "SHORT" in str(data.get("condition", "")) else "alta"
+    return f"2-de-3 {word} ({line})"
 
 
 def template_divergence(data: Dict) -> str:
@@ -372,11 +399,12 @@ def template_mega_alert(alerts: List[Dict]) -> str:
             symbol = format_symbol_display(alert['symbol'])
             tf = format_timeframe_display(alert['interval'])
             price = format_price_br(alert['price'])
-            rsi_1M = format_rsi_value(alert.get('rsi_1M', 0))
+            rsi_1M = format_rsi_value(alert.get('rsi_1M') or 0)
 
             direction = 'SHORT' if alert['condition'] == 'SHORT' else 'LONG'
+            structure = _format_structure_line(alert)
             alert_blocks.append(
-                f"BB Trend {direction} ({tf}): \n{symbol} {price} | RSI 1M {rsi_1M}"
+                f"BB Trend {direction} ({tf}): \n{symbol} {price} | {structure} | RSI 1M {rsi_1M}"
             )
 
     alerts_text = "\n\n".join(alert_blocks)
